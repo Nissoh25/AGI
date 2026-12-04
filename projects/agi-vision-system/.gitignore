@@ -1,0 +1,7 @@
+# AGI Vision System — .gitignore
+node_modules/
+logs/
+.env
+*.pid
+dist/
+.DS_Store

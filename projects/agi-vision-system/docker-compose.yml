@@ -1,0 +1,99 @@
+# AGI Vision System — Docker Compose
+# Full stack deployment with all dependencies
+
+version: '3.8'
+
+services:
+  # AGI Vision System API
+  agi-vision:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MEMORY_QDRANT_URL=http://qdrant:6333
+      - HARDWARE_ADB_HOST=adb-server
+      - AI_COMFYUI_URL=http://comfyui:8188
+    depends_on:
+      - qdrant
+      - adb-server
+      - comfyui
+    volumes:
+      - ./logs:/app/logs
+      - ./screenshots:/tmp/screenshots
+      - ./captures:/tmp/captures
+      - ./generations:/tmp/generations
+    restart: unless-stopped
+    networks:
+      - agi-vision-network
+
+  # Qdrant vector database
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/data
+    restart: unless-stopped
+    networks:
+      - agi-vision-network
+
+  # ADB server for Android device management
+  adb-server:
+    image: google/android-emulator-container-scripts:latest
+    ports:
+      - "5037:5037"
+    volumes:
+      - /dev/bus/usb:/dev/bus/usb
+    restart: unless-stopped
+    networks:
+      - agi-vision-network
+
+  # ComfyUI for AI image/video generation
+  comfyui:
+    image: ghcr.io/comfyanonymous/comfyui:latest
+    ports:
+      - "8188:8188"
+    volumes:
+      - comfyui_models:/comfyui/models
+      - comfyui_output:/comfyui/output
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    networks:
+      - agi-vision-network
+
+  # Nginx reverse proxy (optional)
+  nginx:
+    image: nginx:latest
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - agi-vision
+    restart: unless-stopped
+    networks:
+      - agi-vision-network
+
+volumes:
+  qdrant_data:
+  comfyui_models:
+  comfyui_output:
+
+networks:
+  agi-vision-network:
+    driver: bridge
