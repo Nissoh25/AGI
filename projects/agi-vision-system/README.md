@@ -135,6 +135,23 @@ INPUT LAYER → PERCEPTION LAYER → ANALYSIS LAYER → REASONING LAYER → ACTI
 | GET | `/dashboard/health` | Get system health |
 | GET | `/dashboard/ws` | WebSocket endpoint for real-time events |
 
+### Poker Dashboard (Right-Side Board)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/poker/dashboard` | Get full poker dashboard state |
+| POST | `/poker/update-hand` | Update hand state (hole, board, pot) |
+| POST | `/poker/update-decision` | Update strategy decision (action, confidence) |
+| GET | `/poker/status` | Get poker dashboard status |
+| GET | `/poker-dashboard.html` | Interactive HTML dashboard (right-side board) |
+
+**Poker Dashboard displays:**
+- Hole cards (consistent card images with rank/suit/color)
+- Board cards (flop/turn/river)
+- APO score (hand strength 0-100)
+- Brain score (strategy engine confidence 0-100)
+- Current action (fold/check/call/raise)
+- Hand history (last 5 hands)
+
 ### Health
 | Method | Endpoint | Description |
 |--------|----------|-------------|

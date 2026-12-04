@@ -15,6 +15,7 @@ import { MemoryManager } from './memory/manager.js';
 import { HardwareInterface } from './hardware/interface.js';
 import { AIGeneration } from './ai-generation/engine.js';
 import { Dashboard } from './dashboard/server.js';
+import { PokerDashboard } from './poker/dashboard.js';
 import { Config } from './config/index.js';
 
 const logger = createLogger('AGI-Vision-System');
@@ -34,6 +35,7 @@ class AGIVisionSystem {
     this.hardware = new HardwareInterface();
     this.ai = new AIGeneration();
     this.dashboard = new Dashboard();
+    this.poker = new PokerDashboard();
     
     this.setupMiddleware();
     this.setupRoutes();
@@ -43,6 +45,9 @@ class AGIVisionSystem {
     this.app.use(express.json());
     this.app.use(express.urlencoded({ extended: true }));
     
+    // Serve static files from public directory
+    this.app.use(express.static('public'));
+
     // Request logging
     this.app.use((req, res, next) => {
       logger.info(`${req.method} ${req.url} - ${new Date().toISOString()}`);
@@ -63,7 +68,8 @@ class AGIVisionSystem {
           memory: this.memory.isReady,
           hardware: this.hardware.isReady,
           ai: this.ai.isReady,
-          dashboard: this.dashboard.isReady
+          dashboard: this.dashboard.isReady,
+          poker: this.poker.isReady
         }
       });
     });
@@ -73,6 +79,7 @@ class AGIVisionSystem {
     this.app.post('/perception/pixel-diff', this.handlePixelDiff.bind(this));
     this.app.post('/perception/dom-inspect', this.handleDOMInspect.bind(this));
     this.app.post('/perception/a11y-tree', this.handleA11yTree.bind(this));
+    this.app.post('/perception/ocr', this.handleOCR.bind(this));
 
     // Browser control endpoints
     this.app.post('/browser/navigate', this.handleNavigate.bind(this));
@@ -98,10 +105,18 @@ class AGIVisionSystem {
     this.app.post('/ai/generate-image', this.handleImageGeneration.bind(this));
     this.app.post('/ai/generate-video', this.handleVideoGeneration.bind(this));
     this.app.post('/ai/generate-audio', this.handleAudioGeneration.bind(this));
+    this.app.post('/ai/generate-text', this.handleTextGeneration.bind(this));
+    this.app.post('/ai/generate-embedding', this.handleEmbeddingGeneration.bind(this));
 
     // Dashboard endpoints
     this.app.get('/dashboard', this.handleDashboard.bind(this));
     this.app.get('/dashboard/metrics', this.handleMetrics.bind(this));
+
+    // Poker Dashboard endpoints (right-side board: APO scores, brain confidence, card images)
+    this.app.get('/poker/dashboard', this.handlePokerDashboard.bind(this));
+    this.app.post('/poker/update-hand', this.handlePokerUpdateHand.bind(this));
+    this.app.post('/poker/update-decision', this.handlePokerUpdateDecision.bind(this));
+    this.app.get('/poker/status', this.handlePokerStatus.bind(this));
   }
 
   async handleScreenshot(req, res) {
@@ -139,6 +154,16 @@ class AGIVisionSystem {
       const { url } = req.body;
       const tree = await this.browser.getAccessibilityTree({ url });
       res.json({ success: true, data: tree });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  async handleOCR(req, res) {
+    try {
+      const { image, language = 'eng' } = req.body;
+      const text = await this.perception.extractText({ image, language });
+      res.json({ success: true, data: text });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
     }
@@ -292,6 +317,26 @@ class AGIVisionSystem {
     }
   }
 
+  async handleTextGeneration(req, res) {
+    try {
+      const { prompt, model, temperature = 0.7, maxTokens = 1000, topP = 0.9 } = req.body;
+      const text = await this.ai.generateText({ prompt, model, temperature, maxTokens, topP });
+      res.json({ success: true, data: text });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  async handleEmbeddingGeneration(req, res) {
+    try {
+      const { text, model } = req.body;
+      const embedding = await this.ai.generateEmbedding({ text, model });
+      res.json({ success: true, data: embedding });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
   async handleDashboard(req, res) {
     try {
       const metrics = await this.dashboard.getMetrics();
@@ -310,6 +355,45 @@ class AGIVisionSystem {
     }
   }
 
+  // ============================================================ Poker Dashboard Handlers
+  async handlePokerDashboard(req, res) {
+    try {
+      const state = this.poker.getDashboardState();
+      res.json({ success: true, data: state });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  async handlePokerUpdateHand(req, res) {
+    try {
+      const { hole, board, pot, toCall, myStack, position, oppsActive, villainPct } = req.body;
+      this.poker.updateHandState({ hole, board, pot, toCall, myStack, position, oppsActive, villainPct });
+      res.json({ success: true, message: 'Hand state updated' });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  async handlePokerUpdateDecision(req, res) {
+    try {
+      const { action, amount, confidence, position, opps_active, pot_odds } = req.body;
+      this.poker.updateStrategyDecision({ action, amount, confidence, position, opps_active, pot_odds });
+      res.json({ success: true, message: 'Strategy decision updated' });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  async handlePokerStatus(req, res) {
+    try {
+      const status = this.poker.getStatus();
+      res.json({ success: true, data: status });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
   async start() {
     try {
       logger.info('🚀 Starting AGI Vision System...');
@@ -322,6 +406,7 @@ class AGIVisionSystem {
       await this.hardware.initialize();
       await this.ai.initialize();
       await this.dashboard.initialize();
+      await this.poker.initialize();
       
       // Start HTTP server
       this.app.listen(this.port, () => {
@@ -347,6 +432,7 @@ class AGIVisionSystem {
     await this.hardware.shutdown();
     await this.ai.shutdown();
     await this.dashboard.shutdown();
+    await this.poker.shutdown();
     
     logger.info('✅ AGI Vision System stopped');
   }

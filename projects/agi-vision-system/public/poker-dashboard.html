@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGI Vision — Poker Dashboard (Right-Side Board)</title>
+  <style>
+    :root {
+      --bg-dark: #0f1419;
+      --bg-card: #1a2332;
+      --bg-card-hover: #243042;
+      --text-primary: #e8eaf0;
+      --text-secondary: #8b95a5;
+      --accent-green: #2ecc71;
+      --accent-red: #e74c3c;
+      --accent-blue: #3498db;
+      --accent-yellow: #f39c12;
+      --accent-purple: #9b59b6;
+      --border-color: #2c3e50;
+      --card-radius: 12px;
+      --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .dashboard-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 20px;
+    }
+
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .right-panel {
+      background: var(--bg-card);
+      border-radius: var(--card-radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-color);
+    }
+
+    .panel-header {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--accent-blue);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-header::before {
+      content: '';
+      width: 4px;
+      height: 20px;
+      background: var(--accent-blue);
+      border-radius: 2px;
+    }
+
+    /* Card Display */
+    .card-container {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    .card {
+      width: 80px;
+      height: 112px;
+      background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 24px;
+      box-shadow: var(--shadow);
+      border: 2px solid #ddd;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .card.rank {
+      font-size: 28px;
+      color: #2c3e50;
+    }
+
+    .card.suit-symbol {
+      font-size: 32px;
+      margin-top: 4px;
+    }
+
+    .card.red {
+      color: var(--accent-red);
+      border-color: #e74c3c;
+    }
+
+    .card.black {
+      color: #2c3e50;
+      border-color: #34495e;
+    }
+
+    .card-label {
+      position: absolute;
+      bottom: 8px;
+      font-size: 10px;
+      color: #7f8c8d;
+      font-weight: 500;
+    }
+
+    /* Score Display */
+    .score-display {
+      background: var(--bg-card);
+      border-radius: var(--card-radius);
+      padding: 20px;
+      margin: 10px 0;
+      border: 1px solid var(--border-color);
+    }
+
+    .score-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .score-title {
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .score-value {
+      font-size: 32px;
+      font-weight: 700;
+    }
+
+    .score-bar {
+      height: 8px;
+      background: #2c3e50;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    .score-bar-fill.green {
+      background: linear-gradient(90deg, var(--accent-green), #27ae60);
+    }
+
+    .score-bar-fill.blue {
+      background: linear-gradient(90deg, var(--accent-blue), #2980b9);
+    }
+
+    .score-bar-fill.yellow {
+      background: linear-gradient(90deg, var(--accent-yellow), #f39c12);
+    }
+
+    .score-bar-fill.red {
+      background: linear-gradient(90deg, var(--accent-red), #c0392b);
+    }
+
+    /* Decision Display */
+    .decision-display {
+      background: var(--bg-card);
+      border-radius: var(--card-radius);
+      padding: 20px;
+      margin: 10px 0;
+      border: 1px solid var(--border-color);
+      text-align: center;
+    }
+
+    .decision-action {
+      font-size: 28px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin: 12px 0;
+    }
+
+    .decision-action.fold {
+      color: var(--accent-red);
+    }
+
+    .decision-action.check {
+      color: var(--accent-yellow);
+    }
+
+    .decision-action.call {
+      color: var(--accent-blue);
+    }
+
+    .decision-action.raise {
+      color: var(--accent-green);
+    }
+
+    .decision-action.allin {
+      color: var(--accent-purple);
+    }
+
+    .decision-amount {
+      font-size: 18px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    /* Hand History */
+    .hand-history {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg-card);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid var(--border-color);
+      font-size: 13px;
+    }
+
+    .history-item-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    .history-cards {
+      display: flex;
+      gap: 4px;
+      margin: 8px 0;
+    }
+
+    .history-card {
+      width: 32px;
+      height: 44px;
+      background: #f0f0f0;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .history-card.red {
+      color: var(--accent-red);
+    }
+
+    .history-card.black {
+      color: #2c3e50;
+    }
+
+    .history-action {
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+
+    /* Status Indicators */
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-indicator.online {
+      background: rgba(46, 204, 113, 0.2);
+      color: var(--accent-green);
+    }
+
+    .status-indicator.offline {
+      background: rgba(231, 76, 60, 0.2);
+      color: var(--accent-red);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .dashboard-container {
+        grid-template-columns: 1fr;
+      }
+
+      .right-panel {
+        order: -1;
+      }
+    }
+
+    /* Animations */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Left Panel: Game State -->
+    <div class="left-panel">
+      <div class="panel-header">🎮 Game State</div>
+      
+      <!-- Hole Cards -->
+      <div class="score-display">
+        <div class="score-header">
+          <span class="score-title">🃏 Your Hole Cards</span>
+          <span class="status-indicator online">
+            <span class="status-dot"></span>
+            LIVE
+          </span>
+        </div>
+        <div class="card-container" id="hole-cards">
+          <!-- Cards injected by JS -->
+          <div class="card black"><span class="rank">A</span><span class="suit-symbol">♠</span></div>
+          <div class="card red"><span class="rank">K</span><span class="suit-symbol">♥</span></div>
+        </div>
+        <div class="score-bar">
+          <div class="score-bar-fill blue" style="width: 75%"></div>
+        </div>
+      </div>
+
+      <!-- Board Cards -->
+      <div class="score-display">
+        <div class="score-header">
+          <span class="score-title">📊 Board Cards</span>
+          <span class="status-indicator online">
+            <span class="status-dot"></span>
+            ACTIVE
+          </span>
+        </div>
+        <div class="card-container" id="board-cards">
+          <div class="card black"><span class="rank">9</span><span class="suit-symbol">♠</span></div>
+          <div class="card red"><span class="rank">2</span><span class="suit-symbol">♥</span></div>
+          <div class="card black"><span class="rank">7</span><span class="suit-symbol">♦</span></div>
+        </div>
+      </div>
+
+      <!-- Pot & Stack -->
+      <div class="score-display">
+        <div class="score-header">
+          <span class="score-title">💰 Pot & Stack</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin: 12px 0;">
+          <div>
+            <div style="font-size: 12px; color: var(--text-secondary);">Pot</div>
+            <div style="font-size: 24px; font-weight: 700;">$450</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: var(--text-secondary);">My Stack</div>
+            <div style="font-size: 24px; font-weight: 700;">$5,000</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: var(--text-secondary);">To Call</div>
+            <div style="font-size: 24px; font-weight: 700;">$150</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Scores & Decisions -->
+    <div class="right-panel">
+      <div class="panel-header">🧠 Brain & Scores</div>
+
+      <!-- APO Score -->
+      <div class="score-display">
+        <div class="score-header">
+          <span class="score-title">APO Score (Hand Strength)</span>
+          <span class="score-value" id="apo-score" style="color: var(--accent-green);">72</span>
+        </div>
+        <div class="score-bar">
+          <div class="score-bar-fill green" id="apo-bar" style="width: 72%"></div>
+        </div>
+        <div style="margin-top: 12px; font-size: 12px; color: var(--text-secondary);">
+          <div>Pair: Pair of 9s (30pts)</div>
+          <div>Board: 40pts (flush draw)</div>
+          <div>High Card: 2pts</div>
+        </div>
+      </div>
+
+      <!-- Brain Score -->
+      <div class="score-display">
+        <div class="score-header">
+          <span class="score-title">Brain Confidence</span>
+          <span class="score-value" id="brain-score" style="color: var(--accent-blue);">68</span>
+        </div>
+        <div class="score-bar">
+          <div class="score-bar-fill blue" id="brain-bar" style="width: 68%"></div>
+        </div>
+        <div style="margin-top: 12px; font-size: 12px; color: var(--text-secondary);">
+          <div>Base Confidence: 55%</div>
+          <div>Position Bonus: +10 (BTN)</div>
+          <div>Opponent Bonus: +3 (5 opps)</div>
+          <div>Pot Odds Bonus: +0 (0.20)</div>
+        </div>
+      </div>
+
+      <!-- Current Decision -->
+      <div class="decision-display">
+        <div class="score-title">Current Decision</div>
+        <div class="decision-action raise" id="decision-action">RAISE</div>
+        <div class="decision-amount" id="decision-amount">$300</div>
+        <div style="margin-top: 12px; font-size: 12px; color: var(--text-secondary);">
+          Confidence: <span id="decision-confidence">68%</span>
+        </div>
+      </div>
+
+      <!-- Hand History -->
+      <div class="score-display">
+        <div class="score-header">
+          <span class="score-title">Hand History (Last 5)</span>
+        </div>
+        <div class="hand-history" id="hand-history">
+          <!-- History items injected by JS -->
+          <div class="history-item">
+            <div class="history-item-header">
+              <span>2026-12-04 14:32:15</span>
+              <span class="history-action raise">RAISE</span>
+            </div>
+            <div class="history-cards">
+              <div class="history-card black">As</div>
+              <div class="history-card red">Kd</div>
+            </div>
+            <div style="font-size: 11px; color: var(--text-secondary);">
+              APO: 85 | Brain: 72
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    let refreshInterval = null;
+
+    function renderCard(card) {
+      if (!card) return '';
+      const colorClass = card.color === '#e74c3c' ? 'red' : 'black';
+      return `
+        <div class="card ${colorClass}">
+          <span class="rank">${card.rank}</span>
+          <span class="suit-symbol">${card.symbol}</span>
+        </div>
+      `;
+    }
+
+    function updateDashboard() {
+      fetch(`${API_BASE}/poker/dashboard`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.data) {
+            const state = data.data;
+            
+            // Update hole cards
+            const holeContainer = document.getElementById('hole-cards');
+            if (state.currentHand.hole.length > 0) {
+              holeContainer.innerHTML = state.currentHand.hole.map(c => renderCard(c)).join('');
+            }
+            
+            // Update board cards
+            const boardContainer = document.getElementById('board-cards');
+            if (state.currentHand.board.length > 0) {
+              boardContainer.innerHTML = state.currentHand.board.map(c => renderCard(c)).join('');
+            }
+            
+            // Update APO score
+            document.getElementById('apo-score').textContent = state.apoScore.score;
+            document.getElementById('apo-bar').style.width = `${state.apoScore.score}%`;
+            
+            // Update brain score
+            document.getElementById('brain-score').textContent = state.brainScore.score;
+            document.getElementById('brain-bar').style.width = `${state.brainScore.score}%`;
+            
+            // Update decision
+            const decision = state.strategyDecision;
+            document.getElementById('decision-action').textContent = decision.action;
+            document.getElementById('decision-action').className = `decision-action ${decision.action}`;
+            document.getElementById('decision-amount').textContent = decision.amount > 0 ? `$${decision.amount}` : '—';
+            document.getElementById('decision-confidence').textContent = `${Math.round(decision.confidence * 100)}%`;
+            
+            // Update hand history
+            const historyContainer = document.getElementById('hand-history');
+            if (state.handHistory.length > 0) {
+              historyContainer.innerHTML = state.handHistory.map(h => `
+                <div class="history-item">
+                  <div class="history-item-header">
+                    <span>${new Date(h.timestamp).toLocaleString()}</span>
+                    <span class="history-action ${h.action}">${h.action}</span>
+                  </div>
+                  <div class="history-cards">
+                    ${h.hole.map(c => {
+                      const card = renderCard({ rank: c[0], suit: c[1], color: c[1] === 'h' || c[1] === 'd' ? '#e74c3c' : '#2c3e50' });
+                      return card.replace(/<div[^>]*>/, '<div class="history-card').replace(/class="card[^"]*"/, 'class="history-card').replace(/<\/div>/, '</div>');
+                    }).join('')}
+                  </div>
+                  <div style="font-size: 11px; color: var(--text-secondary);">
+                    APO: ${h.apoScore} | Brain: ${h.brainScore}
+                  </div>
+                </div>
+              `).join('');
+            }
+          }
+        })
+        .catch(err => console.error('Dashboard fetch error:', err));
+    }
+
+    // Initial load
+    updateDashboard();
+    
+    // Refresh every 2 seconds (matches adb_adapter poll)
+    refreshInterval = setInterval(updateDashboard, 2000);
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+      if (refreshInterval) clearInterval(refreshInterval);
+    });
+  </script>
+</body>
+</html>
