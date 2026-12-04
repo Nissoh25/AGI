@@ -57,13 +57,13 @@ class AGIVisionSystem {
         status: 'healthy',
         timestamp: new Date().toISOString(),
         layers: {
-          perception: this.perception.isReady(),
-          browser: this.browser.isReady(),
-          agents: this.agents.isReady(),
-          memory: this.memory.isReady(),
-          hardware: this.hardware.isReady(),
-          ai: this.ai.isReady(),
-          dashboard: this.dashboard.isReady()
+          perception: this.perception.isReady,
+          browser: this.browser.isReady,
+          agents: this.agents.isReady,
+          memory: this.memory.isReady,
+          hardware: this.hardware.isReady,
+          ai: this.ai.isReady,
+          dashboard: this.dashboard.isReady
         }
       });
     });
